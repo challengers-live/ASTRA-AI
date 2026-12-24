@@ -8,12 +8,14 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
-  "ai": { "binding": "AI" },
+  "ai": {
+    "binding": "AI"
+  },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "astra-ai-db",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+      "database_id": "e41a7cd6-9393-4b71-b78f-8228c6056301"
     }
   ]
 }

@@ -62,54 +62,13 @@ html,body{width:100%;height:100%;min-height:100%;overflow:hidden;background:#000
 }
 
 
-/* ASTRA UI repair: responsive studio layouts, assistant identity and reply feedback */
-.message .astra-avatar{display:grid;place-items:center;background:#090d18;border:1px solid #26334d;overflow:hidden}
-.message .astra-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
-.thinking-state{display:inline-flex;align-items:center;gap:10px;min-height:30px;color:#dce8ff}
-.thinking-label{font-size:14px;font-weight:500;letter-spacing:.01em}
-.thinking-dots{display:inline-flex;align-items:center;gap:4px}
-.thinking-dots i{display:block;width:5px;height:5px;border-radius:50%;background:#80aaff;animation:astra-thinking 1s ease-in-out infinite}
-.thinking-dots i:nth-child(2){animation-delay:.16s}
-.thinking-dots i:nth-child(3){animation-delay:.32s}
-@keyframes astra-thinking{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-5px)}}
-#thinkBtn.active{color:#9dc2ff!important;background:#18243b!important;border:1px solid #46679e!important;border-radius:10px}
-#thinkBtn:disabled{opacity:.65;cursor:wait}
-#sendBtn:disabled{opacity:.7;cursor:wait}
-.ai-busy .send-btn{animation:astra-send-pulse 1.5s ease-in-out infinite}
-@keyframes astra-send-pulse{0%,100%{box-shadow:0 0 0 0 #79aaff00}50%{box-shadow:0 0 0 5px #79aaff22}}
-.primary-btn:disabled,.tool-view button:disabled{opacity:.6;cursor:wait}
-.tool-view{width:100%;min-width:0;overflow-y:auto;overflow-x:hidden;padding-bottom:32px}
-.tool-panel{width:min(760px,calc(100% - 48px));margin:0 auto 32px;padding:22px;display:grid;gap:14px;background:#0b0b0b;border:1px solid #252525;border-radius:18px;min-width:0}
-.tool-panel>label,.tool-row label{font-size:13px;font-weight:600;color:#ddd}
-.tool-panel textarea,.image-controls textarea{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;background:#111!important;color:#f5f5f5!important;border:1px solid #393939;border-radius:12px;padding:14px;line-height:1.5;font:inherit;resize:vertical}
-.tool-panel textarea:focus,.image-controls textarea:focus{outline:2px solid #5479b5;outline-offset:1px}
-.tool-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.tool-row select{max-width:100%;background:#151515;color:#fff;border:1px solid #444;border-radius:9px;padding:10px}
-.tool-notice{font-size:13px;line-height:1.55;color:#aaa;background:#111;border:1px solid #292929;border-radius:10px;padding:12px;overflow-wrap:anywhere}
-.automation-grid{width:min(760px,calc(100% - 48px));margin:0 auto 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.automation-card{min-width:0;text-align:left;display:grid;gap:8px;padding:18px;background:#101010;color:#f5f5f5;border:1px solid #303030;border-radius:14px}
-.automation-card b{font-size:14px}
-.automation-card small{font-size:12px;line-height:1.5;color:#aaa}
-.automation-card:active{background:#1a1a1a}
-#automationStatus{width:min(760px,calc(100% - 48px));margin:0 auto}
-.image-panel{width:min(900px,calc(100% - 48px));min-width:0;grid-template-columns:minmax(0,1fr) minmax(260px,.8fr)}
-.image-result{min-width:0;overflow:hidden}
-.image-controls{min-width:0}
-.page-heading{min-width:0}
-.view:not(.chat-view){overflow-y:auto;overflow-x:hidden}
-.scrim{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s ease,visibility .18s ease}
-.scrim.show{opacity:1;visibility:visible;pointer-events:auto}
-@media(max-width:760px){
-  .tool-panel,.automation-grid,#automationStatus{width:calc(100% - 28px)}
-  .tool-panel{padding:16px;margin-bottom:22px}
-  .automation-grid{grid-template-columns:1fr}
-  .image-panel{width:calc(100% - 28px);grid-template-columns:minmax(0,1fr);margin:0 auto 20px}
-  .image-controls{padding:14px}
-  .tool-panel textarea,.image-controls textarea{font-size:16px;min-height:110px}
-  .tool-row select{font-size:16px}
-  .page-heading{padding:32px 16px 18px}
-  .message .astra-avatar img{object-fit:contain}
-}
-@media(prefers-reduced-motion:reduce){
-  .thinking-dots i,.ai-busy .send-btn{animation:none!important}
-}
+/* Fast streaming chat feedback */
+.message.assistant .avatar{overflow:hidden;background:#090909;border:1px solid #343434}
+.message.assistant .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.thinking-dots{display:inline-flex;gap:4px;margin-left:7px;vertical-align:middle}
+.thinking-dots i{width:5px;height:5px;border-radius:50%;background:var(--accent2);animation:astra-dot 1s infinite ease-in-out}
+.thinking-dots i:nth-child(2){animation-delay:.15s}
+.thinking-dots i:nth-child(3){animation-delay:.3s}
+@keyframes astra-dot{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+.think-tool.active{background:#123d33;color:#4de0b1;box-shadow:inset 0 0 0 1px #1b8b6b}
+@media(prefers-reduced-motion:reduce){.thinking-dots i{animation:none;opacity:1}}

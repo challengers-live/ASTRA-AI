@@ -258,6 +258,18 @@ export default {
           });
         }
 
+        // VIDEO GENERATION API
+        if (url.pathname === "/api/video" && request.method === "POST") {
+          const body = await request.json();
+          const prompt = String(body.prompt || "").trim();
+          if (!prompt) return json({ error: "Video prompt cannot be empty." }, 400);
+          if (prompt.length > 2000) return json({ error: "Video prompt is too long." }, 400);
+          // No video provider is configured in this project yet. Never pretend a video was generated.
+          return json({
+            error: "Video generation is not configured yet. Connect a supported video provider using a server-side secret before enabling generation."
+          }, 503);
+        }
+
         // IMAGE GENERATION API
         if (
           url.pathname === "/api/image" &&

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#212121"><meta name="description" content="ASTRA AI — your intelligent workspace">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/astra-logo.png" type="image/png"><link rel="apple-touch-icon" href="/astra-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css"><title>ASTRA AI</title>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="scrim" id="scrim"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="side-top"><a class="brand" href="#" aria-label="ASTRA AI home"><img class="brand-logo" src="/astra-logo.png" alt="ASTRA AI logo"><span>ASTRA</span></a><button class="icon-btn sidebar-toggle" id="collapseBtn" title="Collapse sidebar">◧</button></div>
+    <button class="new-chat" id="newChat"><span>＋</span><span>New chat</span></button>
+    <div class="side-section"><div class="section-label">Workspace</div>
+      <button class="nav-item active" data-page="chat"><span>◉</span> Chat</button>
+      <button class="nav-item" data-page="image"><span>▧</span> Image studio</button>
+      <button class="nav-item" data-page="explore"><span>✧</span> Explore</button>
+    </div>
+    <div class="history-head"><span class="section-label">Recent</span><button class="tiny-btn" id="searchToggle" title="Search chats">⌕</button></div>
+    <input id="historySearch" class="history-search hidden" placeholder="Search conversations…" autocomplete="off">
+    <div class="history-list" id="historyList"></div>
+    <div class="side-bottom"><button class="nav-item" id="settingsBtn"><span>⚙</span> Settings</button><div class="user-row"><span class="user-avatar">A</span><span class="user-info"><b>ASTRA User</b><small>Personal workspace</small></span><button class="tiny-btn" id="profileMenu">···</button></div></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div class="top-left"><button class="icon-btn mobile-menu" id="menuBtn">☰</button><button class="model-select" id="modelButton"><span class="model-dot"></span><b>ASTRA</b><span class="muted">GLM Flash</span><span class="chevron">⌄</span></button></div><div class="top-right"><span class="status" id="status"><i></i><span id="statusText">Not connected</span></span><button class="icon-btn" id="topSettings" title="Settings">⚙</button></div></header>
+    <section class="view chat-view" id="chatPage">
+      <div class="conversation" id="conversation"><div class="welcome" id="welcome"><div class="welcome-logo"><img src="/astra-logo.png" alt="ASTRA AI logo"></div><h1>What can I help with?</h1><p>Ask anything, explore an idea, or get something done.</p><div class="suggestions"><button data-prompt="Explain a difficult topic in simple words."><span>✧</span><b>Learn something</b><small>Understand any topic step by step</small></button><button data-prompt="Help me write a clear and professional email."><span>↗</span><b>Write something</b><small>Draft, rewrite, or improve text</small></button><button data-prompt="Help me debug this code and explain the fix."><span>⌘</span><b>Code</b><small>Build, debug, and understand code</small></button><button data-prompt="Give me five original ideas for a new project."><span>◇</span><b>Brainstorm</b><small>Explore ideas and possibilities</small></button></div></div><div class="messages" id="messages" aria-live="polite"></div></div>
+      <div class="composer-area"><div class="composer-shell"><div class="attachment-preview hidden" id="attachmentPreview"></div><textarea id="prompt" rows="1" placeholder="Message ASTRA…" autocomplete="off"></textarea><div class="composer-bottom"><div class="composer-tools"><button class="tool-btn" id="attachBtn" title="Attach a text or Markdown file">＋</button><input id="fileInput" type="file" accept=".txt,.md,.csv,.json" hidden><button class="tool-btn" id="voiceBtn" title="Voice input">♩</button><button class="tool-btn mode-tool" id="modeBtn" title="Change response mode">☷ <span>General</span></button></div><button class="send-btn" id="sendBtn" title="Send message">↑</button></div></div><div class="composer-note">ASTRA can make mistakes. Check important information.</div></div>
+    </section>
+    <section class="view image-view hidden" id="imagePage"><div class="page-heading"><span class="eyebrow">CREATE</span><h1>Image studio</h1><p>Turn a description into an image.</p></div><div class="image-panel"><div class="image-result" id="imageResult"><div class="image-placeholder"><span>✧</span><b>Your image will appear here</b><small>Describe what you want to create below.</small></div></div><div class="image-controls"><label for="imagePrompt">Describe your image</label><textarea id="imagePrompt" rows="4" placeholder="A quiet futuristic city at sunrise, cinematic lighting…"></textarea><button class="primary-btn" id="generateImage">Generate image <span>↑</span></button><p class="fine-print">Image generation uses your configured Cloudflare Workers AI service and quota.</p></div></div></section>
+    <section class="view explore-view hidden" id="explorePage"><div class="page-heading"><span class="eyebrow">DISCOVER</span><h1>Explore ASTRA</h1><p>Choose a starting point for your next task.</p></div><div class="explore-grid"><button data-prompt="Help me learn a new subject with a beginner-friendly plan."><span>✧</span><b>Learning</b><small>Clear explanations and study help</small></button><button data-prompt="Help me plan and structure a new project."><span>◇</span><b>Planning</b><small>Turn ideas into actionable steps</small></button><button data-prompt="Review this code and suggest improvements: "><span>⌘</span><b>Coding</b><small>Programming and debugging</small></button><button data-page="image"><span>▧</span><b>Image studio</b><small>Create images from prompts</small></button></div></section>
+  </main>
+</div>
+<dialog id="settingsDialog"><form method="dialog" class="dialog-top"><div><b>Settings</b><p>Personalize your ASTRA workspace.</p></div><button class="icon-btn" aria-label="Close">×</button></form><div class="dialog-content"><p class="fine-print">ASTRA is open to visitors. No private access key is needed in your browser.</p><div class="settings-divider"></div><label>Appearance</label><div class="theme-options"><button type="button" class="theme-choice active" data-theme="dark">Dark</button><button type="button" class="theme-choice" data-theme="light">Light</button></div><p class="fine-print">Chat history is separated by visitor network. Avoid using shared public devices for private conversations.</p></div></dialog>
+<script src="/app.js"></script>
+</body></html>

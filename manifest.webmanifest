@@ -1,0 +1,17 @@
+{
+  "name": "ASTRA AI \u2014 Beyond Intelligence",
+  "short_name": "ASTRA AI",
+  "description": "Your AI workspace",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#212121",
+  "theme_color": "#212121",
+  "icons": [
+    {
+      "src": "/astra-logo.png",
+      "sizes": "1536x1536",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

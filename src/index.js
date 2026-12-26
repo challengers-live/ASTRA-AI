@@ -81,11 +81,24 @@ async function getOwnerHash(request) {
 }
 
 async function allowRequest(env, ownerHash, route) {
+  // Avoid a table-wide cleanup DELETE on every request; the indexed time query
+  // keeps the hot path lighter. Old rate-limit rows can be cleaned periodically.
   const now = Date.now();
-  await env.DB.prepare("DELETE FROM astra_api_events WHERE created_at < ?").bind(now - 120000).run();
-  await env.DB.prepare("INSERT INTO astra_api_events (owner_hash, route, created_at) VALUES (?, ?, ?)").bind(ownerHash, route, now).run();
-  const row = await env.DB.prepare("SELECT COUNT(*) AS total FROM astra_api_events WHERE owner_hash = ? AND created_at > ?").bind(ownerHash, now - 60000).first();
-  return (row?.total || 0) <= 10;
+  const row = await env.DB.prepare(
+    "SELECT COUNT(*) AS total FROM astra_api_events WHERE owner_hash = ? AND created_at > ?"
+  ).bind(ownerHash, now - 60000).first();
+  if ((row?.total || 0) >= 10) return false;
+  await env.DB.prepare(
+    "INSERT INTO astra_api_events (owner_hash, route, created_at) VALUES (?, ?, ?)"
+  ).bind(ownerHash, route, now).run();
+  return true;
+}
+
+function readDelta(payload) {
+  return payload?.choices?.[0]?.delta?.content ??
+    payload?.choices?.[0]?.message?.content ??
+    payload?.response ??
+    "";
 }
 
 function extractAnswer(result) {
@@ -101,7 +114,7 @@ function extractAnswer(result) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     // Handle API preflight requests
@@ -168,93 +181,113 @@ export default {
           ).slice(0, 100);
 
           const mode = String(body.mode || "general");
+          const think = body.think === true;
 
-          if (!message) {
-            return json({
-              error: "Message cannot be empty"
-            }, 400);
-          }
-
-          if (message.length > 12000) {
-            return json({
-              error: "Message is too long"
-            }, 400);
-          }
-
+          if (!message) return json({ error: "Message cannot be empty" }, 400);
+          if (message.length > 12000) return json({ error: "Message is too long" }, 400);
           if (!await allowRequest(env, ownerHash, "chat")) {
             return json({ error: "Too many requests. Please wait about a minute and try again." }, 429);
           }
 
-          // Each visitor's chat history is isolated by a server-derived IP hash.
+          // Keep the prompt compact to reduce input processing latency.
           const previous = await env.DB.prepare(
-            `SELECT role, content
-             FROM astra_public_messages
-             WHERE owner_hash = ? AND thread_id = ?
-             ORDER BY id DESC
-             LIMIT 20`
+            `SELECT role, content FROM astra_public_messages
+             WHERE owner_hash = ? AND thread_id = ? ORDER BY id DESC LIMIT 12`
           ).bind(ownerHash, thread).all();
 
+          const system = SYSTEM_PROMPT +
+            (mode === "coding" ? "\nFocus on programming, code quality and debugging." : "") +
+            (mode === "research" ? "\nGive structured research-style answers. Never claim live web research." : "") +
+            (think ? "\nThink carefully through the problem internally, then provide a concise, well-checked final answer. Never reveal hidden reasoning." : "\nPrefer direct, concise answers unless detail is requested.");
           const messages = [
-            {
-              role: "system",
-              content: SYSTEM_PROMPT
-            },
+            { role: "system", content: system },
             ...(previous.results || []).reverse(),
-            {
-              role: "user",
-              content: message
-            }
+            { role: "user", content: message }
           ];
 
-          // Assistant modes
-          if (mode === "coding") {
-            messages[0].content +=
-              "\nFocus on programming, code quality and debugging.";
-          }
-
-          if (mode === "research") {
-            messages[0].content +=
-              "\nGive structured research-style answers. Never claim live web research.";
-          }
-
-          // Run AI model
+          // Stream tokens to the browser as soon as the model produces them.
           const result = await env.AI.run(CHAT_MODEL, {
             messages,
-            max_tokens: 1800,
-            temperature: 0.5,
-            chat_template_kwargs: {
-              enable_thinking: false,
-              clear_thinking: true
-            }
+            stream: true,
+            max_tokens: think ? 1200 : 700,
+            temperature: 0.4,
+            chat_template_kwargs: { enable_thinking: think, clear_thinking: true }
           });
 
-          // Extract only user-facing answer
-          const answer = extractAnswer(result);
-
-          if (!answer) {
-            return json({
-              error: "AI did not return a usable answer. Please try again."
-            }, 502);
+          const source = result instanceof ReadableStream ? result : result?.body;
+          if (!source || typeof source.getReader !== "function") {
+            // Compatibility fallback for models/bindings that return a normal object.
+            const answer = extractAnswer(result);
+            if (!answer) return json({ error: "AI did not return a usable answer. Please try again." }, 502);
+            await env.DB.batch([
+              env.DB.prepare(`INSERT INTO astra_public_messages (owner_hash, thread_id, role, content) VALUES (?, ?, 'user', ?)` ).bind(ownerHash, thread, message),
+              env.DB.prepare(`INSERT INTO astra_public_messages (owner_hash, thread_id, role, content) VALUES (?, ?, 'assistant', ?)` ).bind(ownerHash, thread, answer)
+            ]);
+            return json({ answer, thread });
           }
 
-          // Save conversation in D1
-          await env.DB.batch([
-            env.DB.prepare(
-              `INSERT INTO astra_public_messages
-               (owner_hash, thread_id, role, content)
-               VALUES (?, ?, 'user', ?)`
-            ).bind(ownerHash, thread, message),
-
-            env.DB.prepare(
-              `INSERT INTO astra_public_messages
-               (owner_hash, thread_id, role, content)
-               VALUES (?, ?, 'assistant', ?)`
-            ).bind(ownerHash, thread, answer)
-          ]);
-
-          return json({
-            answer,
-            thread
+          const encoder = new TextEncoder();
+          const decoder = new TextDecoder();
+          let fullAnswer = "";
+          const stream = new ReadableStream({
+            async start(controller) {
+              const reader = source.getReader();
+              let buffer = "";
+              const emit = (obj) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(obj)}\n\n`));
+              try {
+                while (true) {
+                  const { value, done } = await reader.read();
+                  if (done) break;
+                  buffer += decoder.decode(value, { stream: true });
+                  const lines = buffer.split(/\r?\n/);
+                  buffer = lines.pop() || "";
+                  for (const line of lines) {
+                    if (!line.startsWith("data:")) continue;
+                    const raw = line.slice(5).trim();
+                    if (!raw || raw === "[DONE]") continue;
+                    try {
+                      const payload = JSON.parse(raw);
+                      const delta = readDelta(payload);
+                      if (typeof delta === "string" && delta) {
+                        fullAnswer += delta;
+                        emit({ token: delta });
+                      }
+                    } catch { /* Ignore non-JSON provider keepalive lines. */ }
+                  }
+                }
+                if (buffer.startsWith("data:")) {
+                  const raw = buffer.slice(5).trim();
+                  if (raw && raw !== "[DONE]") {
+                    try {
+                      const delta = readDelta(JSON.parse(raw));
+                      if (typeof delta === "string" && delta) { fullAnswer += delta; emit({ token: delta }); }
+                    } catch {}
+                  }
+                }
+                if (fullAnswer.trim()) {
+                  await env.DB.batch([
+                    env.DB.prepare(`INSERT INTO astra_public_messages (owner_hash, thread_id, role, content) VALUES (?, ?, 'user', ?)` ).bind(ownerHash, thread, message),
+                    env.DB.prepare(`INSERT INTO astra_public_messages (owner_hash, thread_id, role, content) VALUES (?, ?, 'assistant', ?)` ).bind(ownerHash, thread, fullAnswer)
+                  ]);
+                  emit({ done: true, thread });
+                } else {
+                  emit({ error: "AI returned an empty response. Please try again." });
+                }
+              } catch (error) {
+                console.error("ASTRA stream error:", error);
+                emit({ error: "The AI response was interrupted. Please try again." });
+              } finally {
+                controller.close();
+              }
+            }
+          });
+          return new Response(stream, {
+            headers: {
+              ...CORS_HEADERS,
+              "Content-Type": "text/event-stream; charset=utf-8",
+              "Cache-Control": "no-cache, no-transform",
+              "X-Accel-Buffering": "no"
+            }
           });
         }
 
